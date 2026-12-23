@@ -1,0 +1,6 @@
+__pycache__/
+*.db
+*.db-*
+latido.json
+.examen/
+resultado.csv
