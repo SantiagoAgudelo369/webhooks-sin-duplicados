@@ -12,6 +12,7 @@ guarda el evento en SQLite y responde. Un trabajador lo procesa aparte, con rein
 import hashlib
 import hmac
 import json
+import random
 import sqlite3
 import threading
 import time
@@ -21,11 +22,25 @@ ESPERAS = (10, 60, 300, 1800, 7200)          # segundos antes de cada reintento
 TOPE_CUERPO = 1_000_000
 
 
+def _a_wal(db, maximo=30.0):
+    """Pasar a WAL una base recién creada pide el archivo entero. Si otro proceso también la está estrenando,
+    SQLite contesta «database is locked» de una vez, sin gastar el tiempo de espera: por eso se reintenta aquí."""
+    limite = time.monotonic() + maximo
+    while True:
+        try:
+            db.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as x:
+            if "locked" not in str(x) or time.monotonic() > limite:
+                raise
+            time.sleep(random.uniform(0.001, 0.015))
+
+
 class Cola:
     def __init__(self, ruta, esperas=ESPERAS, permiso=300):
         self.ruta, self.esperas, self.permiso = str(ruta), tuple(esperas), permiso
         self._hilo = threading.local()
-        self.db.execute("PRAGMA journal_mode=WAL")
+        _a_wal(self.db)
         self.db.execute("""CREATE TABLE IF NOT EXISTS eventos (
             clave TEXT PRIMARY KEY, cuerpo TEXT NOT NULL, estado TEXT NOT NULL DEFAULT 'pendiente',
             intentos INTEGER NOT NULL DEFAULT 0, recibido REAL NOT NULL, proximo REAL NOT NULL, veces INTEGER NOT NULL DEFAULT 1, error TEXT)""")
