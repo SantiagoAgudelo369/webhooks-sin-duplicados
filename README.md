@@ -40,6 +40,6 @@ python3 -m unittest discover -s tests
 
 Python 3.11 o más nuevo, sin instalar nada.
 
-Lo escribo con Claude Code: yo defino qué tiene que pasar, lo pruebo y respondo por lo que publico. Licencia MIT.
+Lo mantengo y respondo por lo que publico. Licencia MIT.
 
 *English: receive webhooks, dedupe by key, answer fast and process later with retries and a dead-letter state. SQLite, stdlib only.*
